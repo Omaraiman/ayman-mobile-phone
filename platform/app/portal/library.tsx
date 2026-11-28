@@ -26,18 +26,27 @@ export function Library({ teacher = false }: { teacher?: boolean }) {
       .catch(err => { if (!abort.signal.aborted) setError(errorText(err)); });
     return () => abort.abort();
   }, [teacher, reload]);
-  return <section aria-labelledby="library-heading">
-    <div className="section-title"><div><p className="overline">لغتي · الصف الثالث الابتدائي</p><h2 id="library-heading">مكتبة الدروس</h2></div></div>
+  return <section aria-labelledby={teacher ? 'teacher-library-heading' : 'library-heading'} className="library">
+    {teacher && <div className="section-head"><h2 id="teacher-library-heading">دروس الحصة</h2><p>اختر الدرس الذي تريد عرضه للطلاب.</p></div>}
     {error && <p className="feedback" role="alert">{error} <button className="text-action" onClick={() => setReload(n => n + 1)}>إعادة المحاولة</button></p>}
     <div className="lesson-shelf">{(Object.keys(lessons) as LessonId[]).map(id => {
       const entry = entries?.find(item => item.lessonId === id);
       const cover = covers[id], score = entry?.latestScore;
       const label = teacher ? 'فتح نسخة المعلم' : score != null ? 'مراجعة الدرس' : entry?.started ? 'أكمل الدرس' : 'ابدأ الدرس';
+      const status = score != null ? 'نتيجتك ' + number(score) + ' من ٢٠'
+        : entry?.started ? 'قيد التعلّم' : entries ? 'لم تبدأ بعد' : error ? 'تعذّر تحميل التقدم' : 'جارٍ تحميل التقدم…';
       return <article key={id} className={'lesson-card ' + (id === 'satellites' ? 'sky' : 'aqua')}>
-        <div className="lesson-art" aria-hidden="true"><div className="image-mat"><img src={'/library/' + cover.image} alt=""/></div></div>
-        <div className="lesson-content"><p className="page-line">صفحات الكتاب {cover.pages}</p><h3>{lessons[id].title}</h3><p>{cover.description}</p>
-          {!teacher && <div className="lesson-status">{score != null ? 'آخر تسليم · ' + number(score) + ' / ٢٠' : !entries ? (error ? 'تعذّر تحميل التقدم' : 'جارٍ تحميل التقدم…') : entry?.started ? 'قيد التعلّم' : 'لم تبدأ بعد'}</div>}
-          <a className="action primary" aria-label={label + ' · ' + lessons[id].title} href={'/lessons/' + (teacher ? 'teacher' : 'student') + '/' + id + '/'}>{label}<span aria-hidden="true">←</span></a>
-        </div></article>;
+        <div className="lesson-art"><img src={'/library/' + cover.image} alt=""/></div>
+        <div className="lesson-content">
+          <p className="page-line">ص {cover.pages}</p>
+          {teacher ? <h3>{lessons[id].title}</h3> : <h2>{lessons[id].title}</h2>}
+          <p className="lesson-description">{cover.description}</p>
+        </div>
+        <div className="lesson-actions">
+          {!teacher && <span className={score != null ? 'status done' : entry?.started ? 'status working' : 'status neutral'}>{status}</span>}
+          <a className="action primary" aria-label={label + ' · ' + lessons[id].title}
+            href={'/lessons/' + (teacher ? 'teacher' : 'student') + '/' + id}>{label}<span aria-hidden="true">←</span></a>
+        </div>
+      </article>;
     })}</div></section>;
 }

@@ -23,6 +23,8 @@ const satelliteLesson = 'satellites';
 const inArabic = number => number.toLocaleString('ar-EG');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+const teacherSection = (name) => teacher.getByRole('navigation', { name: 'أقسام لوحة الفصل' })
+  .getByRole('link', { name, exact: true });
 async function api(context, path) {
   const response = await context.request.get(url('/api/' + path));
   assert.equal(response.status(), 200, path);
@@ -65,6 +67,9 @@ try {
   await student.goto(url('/'));
   await heading(student, 'تسجيل الدخول').waitFor();
   await noOverflow(student);
+  await student.keyboard.press('Tab');
+  assert.equal(await student.evaluate(() => document.activeElement?.textContent), 'تخطَّ إلى المحتوى');
+  await student.evaluate(() => document.activeElement?.blur());
   await student.setViewportSize({ width: 390, height: 844 });
   await screenshot(student, 'login-mobile');
 
@@ -78,7 +83,15 @@ try {
   assert.equal(cookie.sameSite, 'Strict');
   assert.ok(cookie.expires - Date.now() / 1000 > 29 * 86400);
   await teacher.reload();
-  await heading(teacher, 'لوحة الفصل').waitFor();
+  await heading(teacher, 'نتائج الاختبار').waitFor();
+  assert.equal(await teacherSection('النتائج').getAttribute('aria-current'), 'page');
+  assert.equal(await teacher.getByLabel('أسماء الطلاب').count(), 0);
+  await teacherSection('الطلاب').click();
+  await heading(teacher, 'حسابات الطلاب').waitFor();
+  assert.equal(await teacherSection('الطلاب').getAttribute('aria-current'), 'page');
+  assert.equal(await teacher.getByLabel('نتائج الدرس').count(), 0);
+  assert.equal(await teacher.getByLabel('أسماء الطلاب').isVisible(), false);
+  await button(teacher, 'إضافة طلاب').click();
   const sampleName = 'طالب اختبار الواجهة ' + Date.now().toString().slice(-7);
   await teacher.getByLabel('أسماء الطلاب').fill(sampleName + '\n' + sampleName);
   await button(teacher, 'إنشاء بطاقات الدخول').click();
@@ -94,11 +107,22 @@ try {
   await button(teacher, 'إخفاء البطاقات').click();
   await teacher.getByLabel('ابحث عن طالب').fill(sampleName);
   await noOverflow(teacher);
-  await screenshot(teacher, 'teacher-desktop');
+  await screenshot(teacher, 'teacher-students-desktop');
 
   await signInStudent(first);
   await heading(student, 'مكتبة الدروس').waitFor();
   await noOverflow(student);
+  await student.getByText('لم تبدأ بعد', { exact: true }).last().waitFor();
+  for (const cover of await student.locator('.lesson-art img').all()) {
+    await cover.evaluate(image => image.decode());
+    assert.ok((await cover.boundingBox())?.height > 60, 'Lesson art must remain visible on phones');
+  }
+  const startButtons = await student.getByRole('link', { name: /^ابدأ الدرس ·/ }).all();
+  assert.equal(startButtons.length, 2);
+  for (const start of startButtons) {
+    const box = await start.boundingBox();
+    assert.ok(box && box.y + box.height < 844, 'Keep both lesson actions within the first phone screen');
+  }
   await screenshot(student, 'library-mobile');
   await student.getByRole('link', { name: /ابدأ الدرس · الهاتف المحمول/ }).click();
   await student.locator('#root').locator('h1').first().waitFor();
@@ -127,31 +151,45 @@ try {
   await student.locator('#account-save-status').getByText(/تم تسليم اختبار الأقمار الصناعية/).waitFor();
   assert.equal((await api(phone, 'portal/library')).lessons.find(item => item.lessonId === satelliteLesson).attemptCount, 2);
 
+  await teacherSection('النتائج').click();
   await teacher.getByLabel('نتائج الدرس').selectOption(satelliteLesson);
-  await row(first).getByText('١٦ / ٢٠', { exact: true }).waitFor();
+  await row(first).getByText('١٦ من ٢٠', { exact: true }).waitFor();
   await row(first).getByText('٢ محاولة', { exact: true }).waitFor();
-  await teacher.getByRole('link', { name: /تفاصيل المحاولات والتقارير/ }).click();
-  const result = teacher.getByRole('row').filter({ hasText: sampleName }).filter({ hasText: '١٦ / ٢٠' });
+  await teacher.getByLabel('ابحث عن طالب').fill(sampleName);
+  await screenshot(teacher, 'teacher-results-desktop');
+  await teacher.getByRole('link', { name: /التقارير والتنزيل/ }).click();
+  await heading(teacher, 'تقارير الاختبار').waitFor();
+  const result = teacher.getByRole('row').filter({ hasText: sampleName }).filter({ hasText: '١٦ من ٢٠' });
+  await teacher.setViewportSize({ width: 320, height: 844 });
+  await result.waitFor();
+  await noOverflow(teacher);
+  await screenshot(teacher, 'teacher-reports-mobile');
+  await teacher.setViewportSize({ width: 1366, height: 900 });
   await result.getByRole('button', { name: 'المحاولات' }).click();
   await heading(teacher, questions[0].q).waitFor();
   const downloadPromise = teacher.waitForEvent('download');
-  await button(teacher, 'تنزيل النتائج CSV').click();
+  await button(teacher, 'تنزيل الدرجات').click();
   const download = await downloadPromise;
   assert.equal(download.suggestedFilename(), 'نتائج الأقمار الصناعية.csv');
   const csv = await readFile(await download.path(), 'utf8');
   assert.ok(csv.split(/\r?\n/).some(line => line.includes(sampleName) && line.includes('"16","16","2"')));
-  await teacher.goto(url('/?lessonId=' + satelliteLesson));
+  await teacher.getByRole('link', { name: /العودة إلى نتائج الاختبار/ }).click();
+  await row(first).getByText('١٦ من ٢٠', { exact: true }).waitFor();
   await teacher.getByLabel('نتائج الدرس').selectOption(mobileLesson);
   await row(first).getByText('٠ محاولة', { exact: true }).waitFor();
-  await button(teacher, 'الدروس').click();
+  await teacherSection('الدروس').click();
+  await heading(teacher, 'دروس الحصة').waitFor();
   await teacher.getByRole('link', { name: /فتح نسخة المعلم · الأقمار الصناعية/ }).click();
   await teacher.locator('#root').locator('h1').first().waitFor();
   await teacher.evaluate(() => { location.hash = 'quiz'; });
   await button(teacher, 'عرض حل المعلم').click();
   await teacher.getByText(/عُرض حل المعلم؛ هذا السؤال للمناقشة ولا يمنح درجة/).waitFor();
   assert.equal(await button(teacher, 'تحقق من الإجابة').isEnabled(), false);
-  await teacher.getByRole('link', { name: /مكتبة الدروس/ }).click();
-  await heading(teacher, 'لوحة الفصل').waitFor();
+  await teacher.getByRole('link', { name: /العودة إلى دروس الحصة/ }).click();
+  await heading(teacher, 'دروس الحصة').waitFor();
+  assert.equal(await teacherSection('الدروس').getAttribute('aria-current'), 'page');
+  assert.equal(new URL(teacher.url()).searchParams.get('lessonId'), satelliteLesson);
+  await teacherSection('الطلاب').click();
 
   await student.getByRole('link', { name: /مكتبة الدروس/ }).click();
   await button(student, 'تسجيل الخروج').click();
@@ -186,6 +224,11 @@ try {
   await button(teacher, 'تسجيل الخروج').click();
   await heading(teacher, 'تسجيل الدخول').waitFor();
   assert.equal((await desktop.request.get(url('/api/portal/accounts'))).status(), 401);
+  await teacher.goto(url('/reports?lessonId=' + satelliteLesson));
+  await teacher.getByRole('link', { name: 'دخول المعلم', exact: true }).click();
+  await teacher.getByLabel('الرقم السري للأستاذ').fill(pin);
+  await button(teacher, 'دخول').click();
+  await heading(teacher, 'سجل الأقمار الصناعية').waitFor();
   assert.deepEqual(errors, []);
   console.log('Passed: browser role access, A4 cards, dual lessons, 15 and 16 scores, reveal, offline retry, shared device, archive/reset and sign-out.');
 } finally {
