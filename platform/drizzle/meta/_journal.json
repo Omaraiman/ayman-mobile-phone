@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1794476890309,
+      "tag": "0000_wide_mandarin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794785997739,
+      "tag": "0001_foamy_green_goblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795835865935,
+      "tag": "0002_nice_the_stranger",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795869765718,
+      "tag": "0003_learner_accounts",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# These self-contained lesson artifacts are verified byte for byte at build time.
+/student/**/*.html -text
+/teacher/**/*.html -text
+*.sh text eol=lf
+*.sql text eol=lf

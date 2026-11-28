@@ -1,0 +1,7 @@
+{
+  "name": "classroom-browser-checks",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node classroom.mjs" },
+  "devDependencies": { "playwright": "1.64.1" }
+}

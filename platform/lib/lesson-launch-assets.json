@@ -1,0 +1,18 @@
+{
+  "commit": "92379293b3a0f688dbebf4b7d9588f37c23aa5cb",
+  "sourceRepositories": ["Omaraiman/ayman-mobile-phone", "Omaraiman/ayman-classroom-portal"],
+  "lessons": {
+    "mobile-phone-remedial": {
+      "path": "",
+      "quizVersion": "mobile-phone-quiz-v1",
+      "student": "857ef06eb3ee7f86f9c903261af240c7d26e0f76661283eb2955144792befbaf",
+      "teacher": "5d3214776e89920f488b40b48b59f631c4fcbb5b3964d6b9eb2d2d9c7f15987a"
+    },
+    "satellites": {
+      "path": "satellites/",
+      "quizVersion": "satellites-quiz-v1",
+      "student": "c799452bf24970001eac85331497f4972d7496383ef71dd5a6471871db921bdf",
+      "teacher": "397c3386744f40ae167fd5afa7428f5fcfcaf301af5149aab4f3cefb5a67d9f6"
+    }
+  }
+}
