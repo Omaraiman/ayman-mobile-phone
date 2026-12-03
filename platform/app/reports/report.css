@@ -1,0 +1,45 @@
+.reports-page .section-head { margin-block: .45rem .95rem }
+.reports-page .section-head label { min-width: min(15rem, 100%) }
+.reports-page .report-table { overflow-x: auto }
+.reports-page table { width: 100%; border-collapse: collapse; text-align: start }
+.reports-page th, .reports-page td { padding: .7rem .65rem; border-bottom: 1px solid var(--line); vertical-align: top; text-align: start }
+.reports-page th { background: #e7f3f0 }
+.reports-page td { overflow-wrap: anywhere }
+.reports-page .report-score { min-width: 10rem }
+.reports-page .report-score > .status { margin-inline-start: .35rem }
+.reports-page .report-name small, .reports-page .report-score small { display: block; font-size: .85rem; color: var(--muted) }
+.reports-page .report-progress details { color: var(--muted); font-size: .9rem }
+.reports-page .report-progress summary { min-height: 44px; align-content: center }
+.reports-page .report-progress dl > div { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: space-between }
+.reports-page .report-progress dd { margin: 0 }
+.reports-page .report-muted { color: var(--muted) }
+.reports-page .mobile-label { display: none }
+.reports-page .attempt-details details { border-top: 1px solid var(--line); margin-top: .8rem; padding-block: .65rem }
+.reports-page .attempt-details summary { min-height: 44px; font-weight: 700; align-content: center }
+.reports-page .attempt-details ol { list-style: decimal; padding-inline-start: 1.65rem }
+.reports-page .attempt-details li { border-top: 1px solid var(--line); padding-block: .9rem }
+.reports-page .attempt-details li p { margin-block-start: .35rem }
+.reports-page .attempt-details h2:focus { outline-offset: .2rem }
+
+@media (max-width: 680px) {
+  .reports-page .report-table, .reports-page table, .reports-page tbody { display: block }
+  .reports-page thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .reports-page tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: .55rem; margin-block: .58rem }
+  .reports-page td { padding: .5rem .6rem; border: 0 }
+  .reports-page .report-name { grid-column: 1/-1; border-bottom: 1px solid var(--line); background: #f4faf8 }
+  .reports-page .report-score { min-width: 0 }
+  .reports-page .report-score > .status { margin-inline-start: 0 }
+  .reports-page .report-score > strong { display: block }
+  .reports-page .mobile-label { display: block; font-size: .8rem; color: var(--muted) }
+  .reports-page td:last-child { grid-column: 1/-1; padding-block-start: 0 }
+  .reports-page td:last-child:empty { display: none }
+}
+
+@media print {
+  .reports-page { background: #fff; min-height: 0; font-size: .9rem }
+  .reports-page .mast, .reports-page .no-print { display: none !important }
+  .reports-page .workspace { width: 100%; margin: 0; padding: 0 }
+  .reports-page .panel { border: 0; padding: 0 }
+  .reports-page tr, .reports-page .attempt-details li { break-inside: avoid }
+  .reports-page .attempt-details { break-before: page }
+}

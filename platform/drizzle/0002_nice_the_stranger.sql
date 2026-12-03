@@ -1,0 +1,2 @@
+ALTER TABLE `students` ADD `lesson_id` text DEFAULT 'mobile-phone-remedial' NOT NULL;--> statement-breakpoint
+CREATE INDEX `students_classroom_lesson` ON `students` (`classroom_id`,`lesson_id`,`updated_at`);

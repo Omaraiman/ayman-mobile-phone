@@ -1,0 +1,10 @@
+node_modules/
+.env*
+.dev.vars*
+*.pem
+*.sqlite*
+.wrangler/
+.sites-runtime/
+teacher-private/
+test-results/
+playwright-report/

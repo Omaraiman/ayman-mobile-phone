@@ -1,0 +1,26 @@
+#account-lesson-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  flex-wrap: wrap;
+  background: #064346;
+  color: white;
+  padding: .35rem clamp(.75rem, 3vw, 2.5rem);
+  font: 600 .9rem/1.6 Tahoma, Arial, sans-serif;
+}
+#account-lesson-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+#account-lesson-bar a:focus-visible { outline: 2px solid #ffeab7; outline-offset: 2px }
+#account-save-status { font-weight: 400 }
+#lesson-loading { max-width: 32rem; margin: 12vh auto; padding: 1.25rem; text-align: center; color: #152c30 }
+#lesson-loading button { min-height: 44px; margin-top: .65rem }
+@media print {
+  #account-lesson-bar, #lesson-loading { display: none }
+}
