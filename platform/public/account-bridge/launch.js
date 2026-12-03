@@ -80,17 +80,15 @@ async function recheckSession() {
   } catch { /* The current lesson remains usable during a disconnection. */ }
 }
 async function openLesson() {
-  const response = await fetch(config.asset, { credentials: 'same-origin' });
-  if (!response.ok || !response.body) throw new Error('تعذّر تحميل ملف الدرس. تحقق من الاتصال وأعد المحاولة.');
-  const bytes = response.body.pipeThrough(new DecompressionStream('gzip'));
-  const html = await new Response(bytes).text();
-  if (!html.includes('id="account-lesson-bar"')) throw new Error('ملف الدرس غير مكتمل.');
-  // These build-time hash-verified, public book files have their original cloud
-  // client removed. Only their own persistence calls are redirected to this adapter.
-  document.open();
   window.lessonAccountStorage = lessonStorage;
-  document.write(html);
-  document.close();
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = config.script;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('تعذّر تحميل الدرس. تحقق من الاتصال ثم أعد المحاولة.'));
+    document.head.append(script);
+  });
+  document.getElementById('lesson-loading').hidden = true;
   addEventListener('pageshow', recheckSession);
   addEventListener('focus', recheckSession);
   addEventListener('storage', event => {

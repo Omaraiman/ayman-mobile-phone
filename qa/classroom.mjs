@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyLessonMedia } from './lesson-media.mjs';
 
 const base = new URL(process.env.CLASSROOM_ORIGIN ?? 'http://127.0.0.1:8789');
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a local classroom database');
@@ -62,6 +63,11 @@ async function noOverflow(page) {
 
 try {
   assert.equal((await phone.request.get(url('/api/portal/accounts'))).status(), 401);
+  for (const role of ['student', 'teacher']) {
+    const response = await phone.request.get(url('/' + role), { maxRedirects: 0 });
+    assert.equal(response.status(), 303);
+    assert.equal(response.headers().location, '/?role=' + role);
+  }
   assert.equal((await phone.request.get(url('/lessons/teacher/satellites'), { maxRedirects: 0 })).status(), 303);
   await student.setViewportSize({ width: 320, height: 844 });
   await student.goto(url('/'));
@@ -78,6 +84,7 @@ try {
   await teacher.getByLabel('الرقم السري للأستاذ').fill(pin);
   await button(teacher, 'دخول').click();
   await heading(teacher, 'لوحة الفصل').waitFor();
+  assert.equal(new URL(teacher.url()).pathname, '/teacher');
   const cookie = (await desktop.cookies()).find(item => /ayman_teacher/.test(item.name));
   assert.ok(cookie?.httpOnly);
   assert.equal(cookie.sameSite, 'Strict');
@@ -111,6 +118,9 @@ try {
 
   await signInStudent(first);
   await heading(student, 'مكتبة الدروس').waitFor();
+  assert.equal(new URL(student.url()).pathname, '/student');
+  const teacherGuard = await phone.request.get(url('/teacher/reports'), { maxRedirects: 0 });
+  assert.equal(teacherGuard.headers().location, '/student');
   await noOverflow(student);
   await student.getByText('لم تبدأ بعد', { exact: true }).last().waitFor();
   for (const cover of await student.locator('.lesson-art img').all()) {
@@ -129,6 +139,7 @@ try {
   await student.getByRole('link', { name: /مكتبة الدروس/ }).click();
   await student.getByRole('link', { name: /ابدأ الدرس · الأقمار الصناعية/ }).click();
   await student.locator('#root').locator('h1').first().waitFor();
+  await verifyLessonMedia(student);
   await quiz(student, 15);
   await student.locator('#account-save-status').getByText(/تم تسليم اختبار الأقمار الصناعية/).waitFor();
   let entry = (await api(phone, 'portal/library')).lessons.find(item => item.lessonId === satelliteLesson);
@@ -159,6 +170,7 @@ try {
   await screenshot(teacher, 'teacher-results-desktop');
   await teacher.getByRole('link', { name: /التقارير والتنزيل/ }).click();
   await heading(teacher, 'تقارير الاختبار').waitFor();
+  assert.equal(new URL(teacher.url()).pathname, '/teacher/reports');
   const result = teacher.getByRole('row').filter({ hasText: sampleName }).filter({ hasText: '١٦ من ٢٠' });
   await teacher.setViewportSize({ width: 320, height: 844 });
   await result.waitFor();
@@ -225,7 +237,7 @@ try {
   await heading(teacher, 'تسجيل الدخول').waitFor();
   assert.equal((await desktop.request.get(url('/api/portal/accounts'))).status(), 401);
   await teacher.goto(url('/reports?lessonId=' + satelliteLesson));
-  await teacher.getByRole('link', { name: 'دخول المعلم', exact: true }).click();
+  await heading(teacher, 'تسجيل الدخول').waitFor();
   await teacher.getByLabel('الرقم السري للأستاذ').fill(pin);
   await button(teacher, 'دخول').click();
   await heading(teacher, 'سجل الأقمار الصناعية').waitFor();

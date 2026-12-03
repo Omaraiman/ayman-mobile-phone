@@ -6,7 +6,6 @@ type TeacherLocation = {
   section: TeacherSection;
   lesson: LessonId;
   teacherLogin: boolean;
-  returnToReports: boolean;
 };
 
 export function teacherLocation(params: URLSearchParams): TeacherLocation {
@@ -17,10 +16,9 @@ export function teacherLocation(params: URLSearchParams): TeacherLocation {
   return {
     section, lesson,
     teacherLogin: params.get('role') === 'teacher' || !!rawLesson || !!page,
-    returnToReports: params.get('destination') === 'reports',
   };
 }
 
 export function teacherUrl(section: TeacherSection, lesson: LessonId) {
-  return '/?section=' + section + '&lessonId=' + lesson;
+  return '/teacher?section=' + section + '&lessonId=' + lesson;
 }

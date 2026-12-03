@@ -81,7 +81,7 @@ function LessonResults({ lesson, chooseLesson, accounts, ready, query, setQuery 
     <div className="panel result-list">
       <div className="row list-heading">
         <h3>درجات الطلاب</h3>
-        <a className="action" href={'/reports?lessonId=' + lesson}>التقارير والتنزيل <span aria-hidden="true">←</span></a>
+        <a className="action" href={'/teacher/reports?lessonId=' + lesson}>التقارير والتنزيل</a>
       </div>
       <div className="filters"><Search query={query} setQuery={setQuery}/></div>
       {visible.length > 0 ? <div className="roster-list">{visible.map(item => <article key={item.id}>

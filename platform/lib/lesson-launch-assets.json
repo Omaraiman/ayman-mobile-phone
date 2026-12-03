@@ -1,6 +1,6 @@
 {
   "commit": "92379293b3a0f688dbebf4b7d9588f37c23aa5cb",
-  "adapterVersion": "v2",
+  "adapterVersion": "web1",
   "sourceRepositories": ["Omaraiman/ayman-mobile-phone", "Omaraiman/ayman-classroom-portal"],
   "lessons": {
     "mobile-phone-remedial": {

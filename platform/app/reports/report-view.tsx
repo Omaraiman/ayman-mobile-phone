@@ -213,7 +213,7 @@ export default function ResultsApp() {
         <div><h1>تقارير الاختبار</h1><p>راجع المحاولات أو نزّل سجل الدرس.</p></div>
         {signedIn && <div className="no-print"><LessonSelect label="اختر الدرس" lesson={lesson} onChange={next => {
           setLesson(next);
-          history.replaceState(null, '', '/reports?lessonId=' + next);
+          history.replaceState(null, '', '/teacher/reports?lessonId=' + next);
         }}/></div>}
       </div>
       {error && <div className="feedback" role="alert">{error}
@@ -221,7 +221,7 @@ export default function ResultsApp() {
       </div>}
       {signedIn === null ? (!error && <p role="status">جارٍ فتح التقارير…</p>) : signedIn ? <ReportData key={lesson} lesson={lesson}/> :
         <section className="panel"><h2>تسجيل دخول المعلم</h2><p>سجّل الدخول لعرض تقارير الفصل.</p>
-          <a className="action primary" href={teacherUrl('results', lesson) + '&destination=reports'}>دخول المعلم</a>
+          <a className="action primary" href={'/?role=teacher&destination=reports&lessonId=' + lesson}>دخول المعلم</a>
         </section>}
     </main>
   </div>;

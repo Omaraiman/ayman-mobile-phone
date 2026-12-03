@@ -48,7 +48,7 @@ npm run build
 npm start
 ```
 
-افتح عنوان loopback الذي يطبعه Wrangler. يهيئ `local:setup` قاعدة D1 محلية ويولّد بيانات أستاذ تجريبية عند التشغيل الأول. يوجد رمز هذه النسخة على الجهاز في `platform/.sites-runtime/local-teacher-pin.txt`. ملفات `.dev.vars` و`.sites-runtime/` و`.wrangler/` مستثناة من Git. استخدم أسماء طلاب وهمية أثناء التطوير. الأمر `npm run build` يجهّز ملفات الدروس المضغوطة من النسخ المحلية ويتحقق من تجزئاتها.
+افتح عنوان loopback الذي يطبعه Wrangler. يهيئ `local:setup` قاعدة D1 محلية ويولّد بيانات أستاذ تجريبية عند التشغيل الأول. يوجد رمز هذه النسخة على الجهاز في `platform/.sites-runtime/local-teacher-pin.txt`. ملفات `.dev.vars` و`.sites-runtime/` و`.wrangler/` مستثناة من Git. استخدم أسماء طلاب وهمية أثناء التطوير. الأمر `npm run build` يجهّز أصول الدروس للويب من النسخ المعتمدة ويتحقق من تجزئاتها. تستخدم كل صفحة JavaScript وCSS عاديين وتُحمّل الصور والفيديوهات من الأصل نفسه.
 
 ## ما تحقق حتى التسليم؟
 

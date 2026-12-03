@@ -1,53 +1,85 @@
-// Package the existing self-contained lessons without changing the public Pages files.
+// Generate ordinary web assets from the verified standalone releases.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
 import catalog from '../lib/lesson-launch-assets.json' with { type: 'json' };
 
 const root = new URL('../../', import.meta.url);
 const output = new URL('../public/lesson-assets/', import.meta.url);
-const style = `<style>#account-lesson-bar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#133b40;color:white;padding:8px clamp(12px,3vw,40px);font:600 14px/1.5 Tahoma,sans-serif}#account-lesson-bar a{display:inline-flex;align-items:center;min-height:38px;color:white;text-decoration:underline;text-underline-offset:4px}#account-lesson-bar a:focus-visible{outline:2px solid #ffeab7}#account-lesson-bar span{font-weight:400}@media print{#account-lesson-bar{display:none}}</style>`;
+const limit = 25 * 1024 * 1024;
+const extensions = { 'video/mp4': 'mp4', 'image/jpeg': 'jpg', 'image/png': 'png', 'font/woff2': 'woff2' };
+const mimePattern = /data:(video\/mp4|image\/jpeg|image\/png|font\/woff2);base64,/g;
+const endOfBase64 = /[^A-Za-z0-9+/=]/g;
+const hashOf = bytes => createHash('sha256').update(bytes).digest('hex');
 
-function adapt(html, role, lessonId) {
-  const back = role === 'teacher' ? '/?section=lessons&amp;lessonId=' + lessonId : '/';
-  const label = role === 'teacher' ? 'العودة إلى دروس الحصة' : 'العودة إلى مكتبة الدروس';
-  const bar = `<nav id="account-lesson-bar" aria-label="بوابة الدروس"><a href="${back}">→ ${label}</a><span id="account-save-status" role="status"></span></nav>`;
-  const sourceHeader = /<nav class="lesson-picker"[\s\S]*?<\/nav><script>window\.__LESSON_CLOUD__=[^<]*;<\/script>/;
-  if (!sourceHeader.test(html) || !html.includes('localStorage.getItem(') || !html.includes('</head>')) {
-    throw new Error('Published lesson layout changed; inspect its persistence and enrollment hooks before packaging.');
-  }
-  return html.replace(sourceHeader, bar)
-    .replace(/connect-src https:\/\/ayman-sharif-lessons\.beaminggame8\.chatgpt\.site/, "connect-src 'self'")
-    .replace('</head>', style + '</head>')
-    .replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g, 'window.lessonAccountStorage.$1(');
-}
 async function readSource(relative) {
   try {
-    return await readFile(new URL(relative, root));
+    return await readFile(new URL(relative, root), 'utf8');
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    // Sites checkouts carry the service on its own. Pin the remote fallback to the same release.
     for (const repository of catalog.sourceRepositories) {
-      const response = await fetch('https://raw.githubusercontent.com/' + repository + '/' + catalog.commit + '/' + relative);
-      if (response.ok) return Buffer.from(await response.arrayBuffer());
+      const path = 'https://raw.githubusercontent.com/' + repository + '/' + catalog.commit + '/' + relative;
+      const response = await fetch(path, { signal: AbortSignal.timeout(90000) });
+      if (response.ok) return response.text();
       if (response.status !== 404) throw new Error('Pinned lesson download failed for ' + relative + ': ' + response.status);
     }
-    throw new Error('Pinned lesson is missing from both repository paths: ' + relative);
+    throw new Error('Pinned lesson is missing: ' + relative);
   }
+}
+
+function extract(html, relative) {
+  const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)];
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  if (styles.length !== 2 || scripts.length !== 2 || !scripts[0][1].startsWith('window.__LESSON_CLOUD__=')
+    || !html.includes('<div id="root"></div>') || !scripts[1][1].includes('localStorage.getItem(')) {
+    throw new Error('The verified lesson structure changed: ' + relative);
+  }
+  const javascript = scripts[1][1]
+    .replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g, 'window.lessonAccountStorage.$1(')
+    .replaceAll('الفيديو محفوظ داخل الدرس · بدون إنترنت', 'فيديو شرح الدرس')
+    .replaceAll('تعذر تحميل الشرح المضمّن. أعد فتح الملف في متصفح حديث، أو اختر قراءة النص.', 'تعذّر تحميل الشرح. تحقق من الاتصال ثم حاول مرة أخرى، أو اختر قراءة النص.')
+    .replaceAll('تعذر تحميل الفيديو المضمّن. أعد فتح ملف الدرس في متصفح حديث، أو تابع من محطة قراءة القصة.', 'تعذّر تحميل الفيديو. تحقق من الاتصال ثم حاول مرة أخرى، أو تابع من محطة القراءة.');
+  return { javascript, css: styles[0][1] };
+}
+
+async function save(name, bytes) {
+  if (bytes.length > limit) throw new Error('Asset exceeds the hosting limit: ' + name);
+  await writeFile(new URL(name, output), bytes);
+}
+
+const media = new Map();
+function externalize(value) {
+  const parts = [];
+  let cursor = 0;
+  for (const match of value.matchAll(mimePattern)) {
+    const start = match.index + match[0].length;
+    endOfBase64.lastIndex = start;
+    const end = endOfBase64.exec(value)?.index ?? value.length;
+    if (end - start < 16 || end % 4 !== start % 4) continue;
+    const bytes = Buffer.from(value.slice(start, end), 'base64');
+    const mime = match[1];
+    const name = hashOf(bytes) + '.' + extensions[mime];
+    if (!media.has(name)) media.set(name, bytes);
+    parts.push(value.slice(cursor, match.index), '/lesson-assets/' + name);
+    cursor = end;
+  }
+  return parts.join('') + value.slice(cursor);
 }
 
 await mkdir(output, { recursive: true });
-for (const [lessonId, lesson] of Object.entries(catalog.lessons)) {
+for (const lesson of Object.values(catalog.lessons)) {
   for (const role of ['student', 'teacher']) {
     const relative = role + '/' + lesson.path + 'index.html';
-    // Git for Windows may check published LF blobs out as CRLF.
-    const original = (await readSource(relative)).toString('utf8').replace(/\r\n/g, '\n');
-    const hash = createHash('sha256').update(original).digest('hex');
-    if (hash !== lesson[role]) throw new Error('Unexpected content in ' + relative + '. Review the new release and update the manifest.');
-    const compressed = gzipSync(adapt(original, role, lessonId), { level: 6 });
-    if (compressed.length > 25 * 1024 * 1024) throw new Error(relative + ' exceeds the hosting asset limit.');
-    await writeFile(new URL(hash + '.' + catalog.adapterVersion + '.bin', output), compressed);
-    console.log('Prepared', relative, '→', compressed.length, 'bytes');
+    const original = (await readSource(relative)).replace(/\r\n/g, '\n');
+    const hash = hashOf(original);
+    if (hash !== lesson[role]) throw new Error('Checksum mismatch: ' + relative);
+    const { javascript, css } = extract(original, relative);
+    const name = hash + '.' + catalog.adapterVersion;
+    const script = Buffer.from(externalize(javascript));
+    const style = Buffer.from(externalize(css));
+    await save(name + '.js', script);
+    await save(name + '.css', style);
+    console.log('Prepared', relative, '→', script.length + style.length, 'bytes of code and styles');
   }
 }
-
+for (const [name, bytes] of media) await save(name, bytes);
+console.log('Prepared', media.size, 'shared images, fonts and videos');

@@ -7,9 +7,10 @@ import { teacherLocation } from './navigation';
 import { PortalHeader } from './portal-header';
 import { TeacherWorkspace } from './teacher-workspace';
 import { announceSessionChange, api, errorText, type Session } from './api';
+import { dashboardDestination, type Role } from '../../lib/portal/routes';
 import './portal.css';
 
-export default function Portal() {
+export default function Portal({ area }: { area?: Role }) {
   const [session, setSession] = useState<Session | null>(null);
   const [entry, setEntry] = useState(() => teacherLocation(new URLSearchParams()));
   const [error, setError] = useState('');
@@ -25,7 +26,15 @@ export default function Portal() {
     };
     const recheck = () => {
       api<Session>('portal/session', undefined, controller.signal)
-        .then(value => { setError(''); setSession(value); })
+        .then(value => {
+          if (value.role && value.role !== area) {
+            location.replace(dashboardDestination(value.role, new URLSearchParams(location.search)));
+            return;
+          }
+          if (!value.role && area) { location.replace('/?role=' + area); return; }
+          setError('');
+          setSession(value);
+        })
         .catch(err => { if (!controller.signal.aborted) setError(errorText(err)); });
     };
     const restore = (event: PageTransitionEvent) => {
@@ -44,7 +53,7 @@ export default function Portal() {
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('portal-session-ended', clear);
     };
-  }, [reload]);
+  }, [reload, area]);
 
   async function logout() {
     setBusy(true);
@@ -52,6 +61,7 @@ export default function Portal() {
     try {
       await api('portal/logout', {});
       announceSessionChange();
+      if (area) { location.assign('/?role=' + area); return; }
       const currentLocation = teacherLocation(new URLSearchParams(location.search));
       setEntry({ ...currentLocation, teacherLogin: session?.role === 'teacher' });
       setSession({ role: null });
@@ -77,11 +87,7 @@ export default function Portal() {
       : <Login initialTeacher={entry.teacherLogin} onLogin={next => {
         announceSessionChange();
         setError('');
-        if (next.role === 'teacher' && entry.returnToReports) {
-          location.assign('/reports?lessonId=' + entry.lesson);
-          return;
-        }
-        setSession(next);
+        if (next.role) location.assign(dashboardDestination(next.role, new URLSearchParams(location.search)));
       }}/>}
   </div>;
 }
